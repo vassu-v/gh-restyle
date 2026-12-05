@@ -1,5 +1,5 @@
 /* Sample data with the same shapes as the GitHub API, so every screen works before sign-in. */
-import type { Comment, DraftComment, FeedEvent, Issue, NewTreeEntry, Notification, PrFile, PullRequest, Repo, Review, ReviewComment, ReviewEvent, User } from './types';
+import type { Comment, DraftComment, FeedEvent, Issue, NewTreeEntry, Notification, PrFile, Release, PullRequest, Repo, Review, ReviewComment, ReviewEvent, User } from './types';
 import type { RequestOptions } from './client';
 import { base64Encode, utf8Encode } from './bytes';
 import { parsePatch } from './diff';
@@ -253,6 +253,14 @@ const param = (q: string, k: string) => decodeURIComponent((q.match(new RegExp(`
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /* A tiny file tree per repo, so the code browser works offline. */
+const RELEASES: Release[] = [
+  { id: 3, tag_name: 'v1.2.0', name: 'Trail notes 1.2', draft: false, prerelease: false, created_at: ago(30), published_at: ago(30), author: u('you'), html_url: 'https://github.com/you/trail-notes/releases/tag/v1.2.0',
+    body: '## What changed\n\n- Offline edits now **merge** instead of overwriting (#45)\n- Export a trip as GPX\n\nThanks @lin for testing.', assets: [
+      { id: 31, name: 'trail-notes-1.2.0.apk', size: 18_400_000, download_count: 214, browser_download_url: 'https://github.com/you/trail-notes/releases/download/v1.2.0/trail-notes-1.2.0.apk' },
+      { id: 32, name: 'trail-notes-1.2.0.zip', size: 2_100_000, download_count: 57, browser_download_url: 'https://github.com/you/trail-notes/releases/download/v1.2.0/trail-notes-1.2.0.zip' }] },
+  { id: 2, tag_name: 'v1.2.0-rc.1', name: null, draft: false, prerelease: true, created_at: ago(96), published_at: ago(96), author: u('you'), html_url: 'https://github.com/you/trail-notes/releases/tag/v1.2.0-rc.1', body: 'Release candidate for 1.2.', assets: [] },
+  { id: 1, tag_name: 'v1.1.0', name: 'Trail notes 1.1', draft: false, prerelease: false, created_at: ago(900), published_at: ago(900), author: u('lin'), html_url: 'https://github.com/you/trail-notes/releases/tag/v1.1.0', body: 'Sync when you get signal.', assets: [] },
+];
 const readme = (r: Repo) => `# ${r.name}\n\n${r.description ?? ''}\n\n![build](https://img.shields.io/badge/build-passing-brightgreen)\n\n## Install\n\n\`\`\`sh\nnpm install ${r.name}\n\`\`\`\n\n## Usage\n\n- Works **offline** first\n- Syncs when you get signal\n- See [the docs](docs/guide.md) or open an [issue](https://github.com/${r.full_name}/issues/42)\n\n> This README is sample data.\n`;
 const TREE: Record<string, string> = {
   'README.md': '', 'package.json': '{\n  "name": "sample",\n  "version": "1.4.0",\n  "type": "module"\n}\n',
@@ -460,6 +468,7 @@ function route(path: string, o: RequestOptions): unknown {
     if (rest.startsWith('/git/')) return git(full, rest, m, o.body);
     if (rest === '/actions/runs') return { total_count: RUNS.length, workflow_runs: RUNS };
     if (rest === '/branches') return ['main', 'fix/offline-merge', 'feat/csv-import', 'docs/guide'].map((name, i) => ({ name, protected: name === 'main', commit: { sha: 'b' + i + 'c0ffee' } }));
+    if (rest === '/releases') return rp ? (full === 'you/trail-notes' ? RELEASES : []) : notFound();
     if (rest === '/readme') return rp ? readme(rp) : notFound();
     if (rest === '/contents' || rest.startsWith('/contents/')) {
       const c = contents(rp ?? notFound(), decodeURIComponent(rest.slice('/contents/'.length)), filesAt(full, param(q, 'ref')) ?? undefined);

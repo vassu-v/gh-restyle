@@ -3,7 +3,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { useTokens } from '@/design/DesignProvider';
 import { useDir, useReadme, useRepo, useStar } from '@/data/queries';
 import { LANG, rel, short } from '@/lib/format';
-import { routes } from '@/lib/links';
+import { openUrl, routes } from '@/lib/links';
 import { Icon } from '@/ui/Icon';
 import { Markdown } from '@/ui/Markdown';
 import { BackHeader, ErrorNote, Loading, Panel, Row, Screen, SectionLabel, T } from '@/ui/primitives';
@@ -69,6 +69,8 @@ export default function RepoScreen() {
       <Panel style={{ marginHorizontal: 14, marginTop: 12, paddingVertical: 4 }}>
         <Row icon="circle-dot" iconColor={t.c.ok} title="Issues" onPress={() => router.push(routes.list(owner, name, 'issues'))} />
         <Row icon="git-pull-request" iconColor={t.c.ok} title="Pull requests" onPress={() => router.push(routes.list(owner, name, 'pulls'))} />
+        <Row icon="tag" title="Releases" onPress={() => router.push(routes.releases(owner, name))} />
+        <Row icon="activity" title="Actions" sub="opens github.com" onPress={() => openUrl(`${r.html_url}/actions`)} />
       </Panel>
 
       <View style={{ paddingHorizontal: 18, marginTop: 22 }}>

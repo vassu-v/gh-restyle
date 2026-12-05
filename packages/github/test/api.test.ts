@@ -22,6 +22,10 @@ describe('api against sample data', () => {
     const r = await api.repo('you', 'trail-notes');
     expect(r.permissions?.push).toBe(true);
     expect(await api.readme('you', 'trail-notes')).toMatch(/^# trail-notes/);
+    const rel = await api.releases('you', 'trail-notes');
+    expect(rel[0].tag_name).toBe('v1.2.0');
+    expect(rel[0].assets.length).toBe(2);
+    expect(await api.releases('lin', 'tiny-sync')).toEqual([]);
     const root = await api.dir('you', 'trail-notes', '');
     expect(root[0].type).toBe('dir');
     expect(root.map((x) => x.name)).toContain('README.md');
