@@ -11,6 +11,7 @@ export const routes = {
   repo: (owner: string, name: string) => `/repo/${seg(owner)}/${seg(name)}` as Href,
   tree: (owner: string, name: string, path = '', ref?: string) => `/repo/${seg(owner)}/${seg(name)}/tree?path=${seg(path)}${ref ? `&ref=${seg(ref)}` : ''}` as Href,
   blob: (owner: string, name: string, path: string, ref?: string) => `/repo/${seg(owner)}/${seg(name)}/blob?path=${seg(path)}${ref ? `&ref=${seg(ref)}` : ''}` as Href,
+  releases: (owner: string, name: string) => `/repo/${seg(owner)}/${seg(name)}/releases` as Href,
   list: (owner: string, name: string, kind: 'issues' | 'pulls') => `/repo/${seg(owner)}/${seg(name)}/list?kind=${kind}` as Href,
   thread: (owner: string, name: string, n: number) => `/thread/${seg(owner)}/${seg(name)}/${n}` as Href,
   user: (login: string) => `/user/${seg(login)}` as Href,

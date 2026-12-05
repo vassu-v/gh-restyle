@@ -85,7 +85,7 @@ function Shortcuts() {
   return (
     <>
       <SectionLabel title="shortcuts" action="Edit" onAction={() => router.navigate({ pathname: '/studio', params: { tab: 'tiles' } })} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, justifyContent: 'space-between', paddingHorizontal: 14 }}>
         {design.tiles.map((tile) => <TileView key={tile.id} tile={tile} onLongPress={() => router.push({ pathname: '/tile/[id]', params: { id: tile.id } })} />)}
         <Pressable onPress={() => router.push({ pathname: '/tile/[id]', params: { id: 'new' } })} accessibilityRole="button" accessibilityLabel="New shortcut"
           style={{ width: '48.6%', minHeight: 64, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.c.line2, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>

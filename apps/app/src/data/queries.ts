@@ -74,6 +74,15 @@ export function useRuns(repo: string | undefined) {
   const { api, k } = useApi();
   return useQuery({ queryKey: [k, 'runs', repo], queryFn: () => api.runs(repo!), enabled: !!repo, staleTime: 5 * 60e3 });
 }
+export function useReleases(owner: string, name: string) {
+  const { api, k } = useApi();
+  return useInfiniteQuery({
+    queryKey: [k, 'releases', owner, name], initialPageParam: 1, staleTime: 5 * 60e3,
+    queryFn: ({ pageParam }) => api.releases(owner, name, pageParam),
+    getNextPageParam: (last, all) => (last.length === 20 ? all.length + 1 : undefined),
+  });
+}
+
 export function useRepo(owner: string, name: string) {
   const { api, k } = useApi();
   return useQuery({ queryKey: [k, 'repo', owner, name], queryFn: () => api.repo(owner, name), staleTime: 5 * 60e3 });

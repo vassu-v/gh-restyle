@@ -3,7 +3,7 @@ import { base64Decode } from './bytes';
 import { GitHubError, nextPage, type GitHubClient, type RequestOptions } from './client';
 import type {
   ApplyResult, Branch, CheckRuns, Comment, DraftComment, GitCommit, GitTree, NewTreeEntry, Review, ReviewComment, ReviewEvent, ContentFile, ContentItem, FeedEvent,
-  Issue, MergeMethod, Notification, Page, PrFile, PullRequest, Repo, SearchResult, ThreadState, User, WorkflowRuns,
+  Issue, MergeMethod, Notification, Page, PrFile, PullRequest, Release, Repo, SearchResult, ThreadState, User, WorkflowRuns,
 } from './types';
 
 /**
@@ -89,6 +89,8 @@ export function createApi(client: GitHubClient) {
     setStar: (full: string, on: boolean) => get<true>(`/user/starred/${fullPath(full)}`, { method: on ? 'PUT' : 'DELETE' }),
     repo: (owner: string, repo: string) => get<Repo>(repoPath(owner, repo)),
     /** README as markdown text. Resolves to null when the repo has none. */
+    /** Newest first, as GitHub orders them. */
+    releases: (owner: string, repo: string, page = 1) => get<Release[]>(`${repoPath(owner, repo)}/releases?per_page=20&page=${page}`),
     readme: (owner: string, repo: string) => get<string>(`${repoPath(owner, repo)}/readme`, { accept: RAW, text: true }).catch((err: { status?: number }) => { if (err.status === 404) return null; throw err; }),
     /** Directory listing, sorted folders first. */
     dir: async (owner: string, repo: string, path: string, ref?: string) => {

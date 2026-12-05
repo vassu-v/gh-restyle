@@ -32,7 +32,7 @@ const SCREENS = [
   ['/', 'need you'], ['/feed', 'Following'], ['/inbox', 'Inbox'], ['/repos', 'Repositories'], ['/studio', 'Studio'],
   ['/search', 'search'], ['/account', 'Connect your GitHub account'],
   ['/repo/you/trail-notes', 'Browse code'], ['/repo/you/trail-notes/tree?path=src', 'sync'], ['/repo/you/trail-notes/blob?path=src%2Ftypes.ts', 'export type Entry'],
-  ['/repo/you/trail-notes/blob?path=README.md', 'Install'], ['/repo/you/trail-notes/list?kind=issues', 'Issues'], ['/repo/you/trail-notes/list?kind=pulls', 'Pull requests'],
+  ['/repo/you/trail-notes/blob?path=README.md', 'Install'], ['/repo/you/trail-notes/list?kind=issues', 'Issues'], ['/repo/you/trail-notes/list?kind=pulls', 'Pull requests'], ['/repo/you/trail-notes/releases', 'Trail notes 1.2'],
   ['/thread/you/trail-notes/45', 'Conflict UI'], ['/thread/you/trail-notes/42', 'airplane mode'], ['/user/lin', 'tiny-sync'],
   ['/welcome?replay=1', 'Pick a look'], ['/authenticator', 'Nothing is sent anywhere'],
 ];
