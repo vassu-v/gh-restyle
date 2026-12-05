@@ -71,6 +71,7 @@ export function AddByScan({ defaultName, onAdded }: { defaultName: string; onAdd
   const stopCamera = () => { run.current++; stopRef.current?.(); stopRef.current = null; setScanning(false); };
 
   const fromPicture = async () => {
+    stopCamera(); // a camera result must not replace the picture's account
     setErr(null); setPending(null);
     const f = await pickFile('image/*');
     if (!f) return;
@@ -79,7 +80,7 @@ export function AddByScan({ defaultName, onAdded }: { defaultName: string; onAdd
       const text = await readQrFromFile(f);
       if (!text) { setErr('No QR code found in that picture. Try a clearer screenshot with the whole code in it.'); return; }
       found(text);
-    } catch { setErr("Couldn't open that picture."); }
+    } catch { setErr("Couldn't open that picture (or it's too large). Try a screenshot of just the QR code."); }
   };
 
   const confirm = async () => {
@@ -129,7 +130,7 @@ export function BackupPanel({ count }: { count: number }) {
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
-      const text = await makeBackup(otpStore.current() ?? [], pass);
+      const text = await makeBackup(await otpStore.snapshot(), pass);
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = 'gitling-authenticator.backup.json';
       document.body.appendChild(a); a.click(); a.remove();
@@ -148,7 +149,7 @@ export function BackupPanel({ count }: { count: number }) {
     try {
       const r = await openBackup(await f.text(), pass);
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-      let added = 0; let skipped = 0; let failure: string | null = null;
+      let added = 0; let skipped = r.dropped; let failure: string | null = null;
       for (const a of r.accounts) {
         const x = await otpStore.add(a);
         if (x.ok) added++;

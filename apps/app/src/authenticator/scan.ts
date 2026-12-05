@@ -27,6 +27,7 @@ async function readCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
   return jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
 }
 
+const MAX_PIXELS = 40_000_000;
 const MAX_SIDE = 1600; // big screenshots are scaled down: faster, and QR codes survive it
 
 /** Reads a QR code from an image file (a screenshot). Null when there isn't one. */
@@ -34,8 +35,9 @@ export async function readQrFromFile(file: Blob): Promise<string | null> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
-    img.src = url;
-    await img.decode();
+    // onload, not decode(): decode() allocates every pixel first, and a tiny file can claim 20000×20000.
+    await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('bad image')); img.src = url; });
+    if (img.naturalWidth * img.naturalHeight > MAX_PIXELS) throw new Error('too big');
     const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
@@ -58,11 +60,11 @@ export const canUseCamera = () => typeof navigator !== 'undefined' && !!navigato
 export async function scanWithCamera(video: HTMLVideoElement, onText: (text: string) => void, cancelled: () => boolean = () => false): Promise<() => void> {
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
   let stopped = false;
-  const stop = () => { stopped = true; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
+  const canvas = document.createElement('canvas');
+  const stop = () => { stopped = true; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; canvas.width = 0; canvas.height = 0; };
   if (cancelled()) { stop(); return stop; } // stopped (or left) while the permission prompt was open
   video.srcObject = stream; video.muted = true; video.setAttribute('playsinline', 'true');
   await video.play().catch(() => {});
-  const canvas = document.createElement('canvas');
   const tick = async () => {
     if (!stopped && cancelled()) stop();
     if (stopped) return;

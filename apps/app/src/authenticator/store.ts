@@ -160,7 +160,15 @@ function subscribe(l: () => void) {
 }
 
 /** The same store outside React (tests; anything that isn't a component). */
-export const otpStore = { load, current: () => accounts, add, remove, rename, subscribe };
+/** Every saved account, read fresh from the vault (for backups). Throws when some can't be read, so a backup
+ *  never quietly leaves accounts out. */
+async function snapshot(): Promise<OtpAccount[]> {
+  const r = await readNow();
+  if (r.lossy) throw new Error("Some accounts saved on this device can't be read, so a backup would miss them. Update Gitling and try again.");
+  return r.list;
+}
+
+export const otpStore = { load, current: () => accounts, snapshot, add, remove, rename, subscribe };
 
 /** The saved authenticator accounts (null while loading), and the ways to change them. */
 export function useOtpAccounts(): {
