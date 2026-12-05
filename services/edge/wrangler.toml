@@ -25,7 +25,7 @@ run_worker_first = ["/auth/*", "/health"]
 # No gitling:// either, until the native app ships: any app can claim a custom scheme and catch the code (and
 # /auth/exchange has to accept native requests without an Origin). Native should use claimed https links
 # (Android App Links / iOS Universal Links) on this origin instead.
-ALLOWED_RETURN = "https://gitling.truckcoding.workers.dev"
+ALLOWED_RETURN = "https://gitling.truckcoding.workers.dev, gitling://auth/callback"
 # The GitHub OAuth App's client ID (public).
 GITHUB_CLIENT_ID = "Ov23likikLApWz5YvJtj"
 

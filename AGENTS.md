@@ -39,7 +39,7 @@ packages/github/     typed GitHub REST: client.ts (transport), api.ts (every end
 packages/design/     Design schema (zod), Signal skin, token resolver, contrast fitting, share codes
 services/edge/       Cloudflare Worker "gitling": serves the web app (static assets) + sign-in routes (phase 2: push)
 scripts/             pwa.mjs (post-build), smoke.mjs (every screen), e2e-signin/studio/review/onboarding/authenticator/extension.mjs, deploy.mjs
-docs/                STATUS, ARCHITECTURE, TESTING (layers + when to run what), DESIGN-FILE (the .gitling.json format), SETUP-SIGNIN, DEPLOY, EXTENSION (how to use it), AUTHENTICATOR (two-factor codes: GitHub setup, trade-off), decisions/, plans/ (next features)
+docs/                STATUS, ARCHITECTURE, TESTING (layers + when to run what), DESIGN-FILE (the .gitling.json format), SETUP-SIGNIN, DEPLOY, EXTENSION (how to use it), AUTHENTICATOR (two-factor codes: GitHub setup, trade-off), ANDROID (APK builds + releases), decisions/, plans/ (next features)
 ```
 
 ## Commands (from the repo root)
@@ -61,6 +61,7 @@ docs/                STATUS, ARCHITECTURE, TESTING (layers + when to run what), 
 | `npm run build:web` | `expo export` + `scripts/pwa.mjs` → `apps/app/dist` (what Vercel/Cloudflare serve) |
 | `npm run build:extension` | → `apps/extension/dist` (load unpacked) |
 | `npm run e2e:extension` | after `build:extension`: the extension end to end on live github.com (popup, design codes, off/on, navigation) |
+| `npm run e2e:extension:vars` | after `build:extension`: the Variables box against the real github.com repo page (live edits, units, yours vs controls, refused values, codes) |
 | `npm run e2e:extension:user` | after `build:extension`: the extension against what users were promised, written without reading its code (signed-in Copilot box, dot counters, true state on the settings page, live updates after an extension update) |
 | `npm run stress:extension` | extension on 26 live github.com page types × 3 backgrounds: contrast, errors, screenshots → `stress-report/` |
 | `npm run verify` | the local suite in order: check steps, smoke, every e2e (not `test:live`, `test:coverage`, `stress:extension` or `deploy`); keeps going past failures, one summary table (`-- --fast`: types, lint, unit + fuzz only) |
