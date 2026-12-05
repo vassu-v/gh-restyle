@@ -28,7 +28,8 @@ export function safeCss(css: string | undefined): string {
   const cp = (h: string) => { const n = parseInt(h, 16); return String.fromCodePoint(n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? n : 0xfffd); };
   const unescape = (n: string) => n.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => cp(h)).replace(/\\(.)/g, '$1');
   const MARK = '\u0000gitling-import\u0000';
-  return css.slice(0, 20 * 1024).replace(/\u0000/g, '')
+  // CSS treats CR LF, CR and form feed as one newline; do the same first so an escape can't hide behind CR LF.
+  return css.slice(0, 20 * 1024).replace(/\u0000/g, '').replace(/\r\n?|\f/g, '\n')
     .replace(/@((?:\\[0-9a-f]{1,6}\s?|\\[^\n]|[\w-])+)/gi, (m, name: string) => (unescape(name).toLowerCase() === 'import' ? MARK : m))
     .replace(new RegExp(`${MARK}[^;]*;?`, 'g'), '/* @import removed */')
     // Nothing may load from the network: a rule like input[value^="a"]{background:url(https://…)} would send
@@ -114,6 +115,7 @@ export function primerVars(design: Design): Record<string, string> {
     '--borderRadius-default': `${radius / 16}rem`,
     '--gitling-panel-radius': `${(radius + 8) / 16}rem`,
     '--gitling-num-font': fonts.num,
+    '--gitling-num-scale': numbersOf(design) === 'dot' ? '1.15' : '1',
     '--gitling-font': fonts.body,
     '--gitling-mono-font': fonts.mono,
     '--gitling-ok': c.ok,

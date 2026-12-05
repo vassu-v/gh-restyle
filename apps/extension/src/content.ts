@@ -47,8 +47,11 @@ function clear() {
   if (!root.getAttribute('class')) root.removeAttribute('class');
 }
 
+let applyRun = 0;
 async function apply() {
+  const run = ++applyRun;
   const [s, custom, mine] = await Promise.all([loadSettings(), loadCss(), loadVars()]);
+  if (run !== applyRun) return; // a newer change is being applied; this read may be older
   clear();
   if (!s.enabled) return;
   // A custom theme's mode decides; otherwise the background does (modeOf).

@@ -189,6 +189,9 @@ function renderVars() {
 /** What the controls gave when the box was last written: lines are read against this, not newer controls. */
 let varsBase: Record<string, string> = {};
 let varsTimer: ReturnType<typeof setTimeout> | undefined;
+/** The last variables save: exports wait for it so they never miss your latest line. */
+let varsSaving: Promise<unknown> = Promise.resolve();
+let reloadRun = 0;
 /** Reads the box; saves your values when there are no mistakes (open GitHub tabs update at once). */
 async function readVars(final: boolean) {
   const { overrides, errors } = parseVars($<HTMLTextAreaElement>('vars').value, varsBase);
@@ -196,7 +199,8 @@ async function readVars(final: boolean) {
   list.replaceChildren(...errors.slice(0, 8).map((e) => { const li = document.createElement('li'); li.textContent = e.line ? `Line ${e.line}: ${e.message}` : e.message; return li; }));
   if (errors.length) { $('vars-msg').textContent = 'Nothing changed until these are fixed.'; $('vars-msg').className = 'msg bad'; return; }
   if (JSON.stringify(overrides) !== JSON.stringify(mine)) {
-    try { await saveVars(overrides); mine = overrides; } catch (e) { $('vars-msg').textContent = `Couldn't save: ${(e as Error).message}`; $('vars-msg').className = 'msg bad'; return; }
+    const saving = saveVars(overrides); varsSaving = saving.catch(() => undefined);
+    try { await saving; mine = overrides; } catch (e) { $('vars-msg').textContent = `Couldn't save: ${(e as Error).message}`; $('vars-msg').className = 'msg bad'; return; }
     $('vars-msg').textContent = 'Applied to open GitHub tabs.'; $('vars-msg').className = 'msg ok';
   }
   if (final) renderVars();
@@ -209,7 +213,12 @@ async function readVars(final: boolean) {
   buildCustom();
   render();
   // Another window (or the popup) changed something: show it.
-  onSettingsChange(async () => { [s, css, mine] = await Promise.all([loadSettings(), loadCss(), loadVars()]); render(); });
+  onSettingsChange(async () => {
+    const me = ++reloadRun;
+    const next = await Promise.all([loadSettings(), loadCss(), loadVars()]);
+    if (me !== reloadRun) return; // an older read finishing late must not replace a newer one
+    [s, css, mine] = next; render();
+  });
   // Variables: applied as you type (after a short pause), tidied when you leave the box.
   $('vars').addEventListener('input', () => { clearTimeout(varsTimer); varsTimer = setTimeout(() => readVars(false), 500); });
   $('vars').addEventListener('blur', () => { clearTimeout(varsTimer); readVars(true); });
@@ -279,7 +288,8 @@ async function readVars(final: boolean) {
     const input = e.target as HTMLInputElement; const f = input.files?.[0]; input.value = '';
     if (f) await load(await f.text(), f.name);
   });
-  $('save').addEventListener('click', () => {
+  $('save').addEventListener('click', async () => {
+    clearTimeout(varsTimer); await readVars(false); await varsSaving;
     const name = designName(s.design);
     const url = URL.createObjectURL(new Blob([designToFile(exported(), { name })], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = designFileName(name); a.click();
@@ -287,8 +297,14 @@ async function readVars(final: boolean) {
     msg('Saved. Open it in the app (Studio → Share) or on another computer.', true);
   });
   $('copy').addEventListener('click', async () => {
+    clearTimeout(varsTimer); await readVars(false); await varsSaving;
     try { await navigator.clipboard.writeText(encodeDesign(exported())); msg('Design code copied. Paste it in the app: Studio → Share.', true); }
     catch { msg("Couldn't copy. Use Save as file instead.", false); }
   });
-  $('reset').addEventListener('click', async () => { s.design = DEFAULT_DESIGN; mine = {}; const saved = save(); await saveVars(mine).catch(() => {}); saved.then((ok) => ok && msg('Back to the default look.', true)); });
+  $('reset').addEventListener('click', async () => {
+    s.design = DEFAULT_DESIGN;
+    const saved = save();
+    try { await saveVars({}); mine = {}; } catch (e) { await saved; renderVars(); return msg(`Back to the default look, but your variables couldn't be cleared: ${(e as Error).message}`, false); }
+    if (await saved) { renderVars(); msg('Back to the default look.', true); }
+  });
 })();

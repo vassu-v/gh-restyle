@@ -98,7 +98,7 @@ export function parseVars(text: string, base: Record<string, string>): VarsParse
   const original = text.split('\n');
   src.split('\n').forEach((raw, i) => {
     // A comment inside a value (ur/**/l(…)) is refused: values are plain text, and nothing should hide in them.
-    const o = original[i] ?? '';
+    const o = (original[i] ?? '').replace(/^\s*(\/\*.*?\*\/\s*)+/, ''); // a comment before the name is fine
     const colon = o.indexOf(':');
     const semi = o.indexOf(';', colon);
     if (colon > 0 && /^\s*[-\w]/.test(o) && o.slice(colon, semi > colon ? semi : undefined).includes('/*')) return errors.push({ line: i + 1, message: 'Comments can’t go inside a value. Put them on their own line.' });
