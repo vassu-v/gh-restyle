@@ -39,7 +39,7 @@ packages/github/     typed GitHub REST: client.ts (transport), api.ts (every end
 packages/design/     Design schema (zod), Signal skin, token resolver, contrast fitting, share codes
 services/edge/       Cloudflare Worker "gitling": serves the web app (static assets) + sign-in routes (phase 2: push)
 scripts/             pwa.mjs (post-build), smoke.mjs (every screen), e2e-signin/studio/review/onboarding/authenticator/extension.mjs, deploy.mjs
-docs/                STATUS, ARCHITECTURE, TESTING (layers + when to run what), DESIGN-FILE (the .gitling.json format), SETUP-SIGNIN, DEPLOY, EXTENSION (how to use it), AUTHENTICATOR (two-factor codes: GitHub setup, trade-off), decisions/, plans/ (next features)
+docs/                STATUS, ARCHITECTURE, TESTING (layers + when to run what), DESIGN-FILE (the .gitling.json format), SETUP-SIGNIN, DEPLOY, EXTENSION (how to use it), AUTHENTICATOR (two-factor codes: GitHub setup, trade-off), ANDROID (APK builds + releases), decisions/, plans/ (next features)
 ```
 
 ## Commands (from the repo root)
