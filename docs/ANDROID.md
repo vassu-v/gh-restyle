@@ -36,4 +36,12 @@ keep GitHub's recovery codes before you uninstall. To sign with your own key:
      `[Convert]::ToBase64String([IO.File]::ReadAllBytes("gitling.keystore"))`)
    - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`gitling`), `ANDROID_KEY_PASSWORD`
 
+Releases fail on purpose without the signing secrets, so a release never ships with the test key. Only tags
+made after this workflow is on `main` get an APK. Each build's version code is the run number, and a release
+`v1.2.3` gets version name `1.2.3`.
+
+Sign-in: the APK gets the same GitHub sign-in settings as the web app. One-tap sign-in returns to
+`gitling://auth/callback`, which the Worker allows once it's deployed with the current `wrangler.toml`; until
+then, sign in by pasting a token.
+
 The native app is early: the web app (PWA) is the tested one. See `docs/STATUS.md`.

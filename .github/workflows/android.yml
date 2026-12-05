@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      # A step's own env isn't visible to its `if`, so this lives at job level.
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     outputs:
       file: ${{ steps.name.outputs.file }}
     steps:
@@ -40,8 +43,27 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: npm ci
+      - name: A release must be signed with the real key
+        if: github.event_name == 'release' && env.HAS_KEYSTORE != 'true'
+        run: echo "::error::Set the ANDROID_KEYSTORE_* secrets (docs/ANDROID.md) before publishing a release." && exit 1
+      - name: Version, and the sign-in settings the web build also gets (from services/edge/wrangler.toml)
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          RUN: ${{ github.run_number }}
+        run: |
+          toml=services/edge/wrangler.toml
+          v() { sed -nE "s/^$1[[:space:]]*=[[:space:]]*\"([^\"]*)\".*/\1/p" "$toml" | head -1; }
+          origin=$(v ALLOWED_RETURN | tr ',' '\n' | sed 's/^ *//' | grep '^https://' | head -1)
+          client=$(v GITHUB_CLIENT_ID)
+          if [ -n "$origin" ] && [ -n "$client" ]; then
+            echo "EXPO_PUBLIC_AUTH_URL=$origin" >> "$GITHUB_ENV"
+            echo "EXPO_PUBLIC_GITHUB_CLIENT_ID=$client" >> "$GITHUB_ENV"
+          fi
+          ver=$(printf '%s' "${TAG#v}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' -o || true)
+          jq --arg v "${ver:-0.0.0}" --argjson c "$RUN" '.expo.version = (if $v == "0.0.0" then .expo.version else $v end) | .expo.android.versionCode = $c' apps/app/app.json > app.json.tmp
+          mv app.json.tmp apps/app/app.json
       - name: Generate the native Android project
         working-directory: apps/app
         run: npx expo prebuild --platform android --no-install --clean
@@ -51,7 +73,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        if: env.KEYSTORE_B64 != ''
+        if: env.HAS_KEYSTORE == 'true'
         working-directory: apps/app/android
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/gitling-release.keystore"
