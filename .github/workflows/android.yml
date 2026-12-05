@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,9 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write # only used to attach the APK to a release
+      contents: read
+    outputs:
+      file: ${{ steps.name.outputs.file }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -50,24 +54,25 @@ jobs:
         if: env.KEYSTORE_B64 != ''
         working-directory: apps/app/android
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > app/gitling-release.keystore
-          cat >> gradle.properties <<PROPS
-          GITLING_STORE_FILE=gitling-release.keystore
-          GITLING_STORE_PASSWORD=$KEYSTORE_PASSWORD
-          GITLING_KEY_ALIAS=$KEY_ALIAS
-          GITLING_KEY_PASSWORD=$KEY_PASSWORD
-          PROPS
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/gitling-release.keystore"
+          # Passwords are read from the environment at build time (never written to a file, so no escaping issues).
+          echo "GITLING_STORE_FILE=$RUNNER_TEMP/gitling-release.keystore" >> "$GITHUB_ENV"
           # Point the template's release build at that key instead of the debug one.
-          perl -0pi -e 's/(signingConfigs \{)/$1\n        gitling {\n            storeFile file(GITLING_STORE_FILE)\n            storePassword GITLING_STORE_PASSWORD\n            keyAlias GITLING_KEY_ALIAS\n            keyPassword GITLING_KEY_PASSWORD\n        }/; s/(release \{[^}]*?)signingConfig signingConfigs\.debug/$1signingConfig signingConfigs.gitling/s' app/build.gradle
+          perl -0pi -e 's/(signingConfigs \{)/$1\n        gitling {\n            storeFile file(System.getenv("GITLING_STORE_FILE"))\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASSWORD")\n        }/; s/(release \{[^}]*?)signingConfig signingConfigs\.debug/$1signingConfig signingConfigs.gitling/s' app/build.gradle
           grep -q 'signingConfigs.gitling' app/build.gradle
       - name: Build the APK
         working-directory: apps/app/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
       - name: Name it
         id: name
+        env:
+          REF: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
-          ref="${{ github.event.release.tag_name || github.ref_name }}"
-          safe=$(echo "$ref" | tr '/' '-')
+          safe=$(printf '%s' "$REF" | tr -c 'A-Za-z0-9._-' '-')
           f="gitling-$safe-$(git rev-parse --short HEAD).apk"
           mv apps/app/android/app/build/outputs/apk/release/app-release.apk "$f"
           echo "file=$f" >> "$GITHUB_OUTPUT"
@@ -76,8 +81,24 @@ jobs:
           name: ${{ steps.name.outputs.file }}
           path: ${{ steps.name.outputs.file }}
           retention-days: 30
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/gitling-release.keystore"
+
+  # A separate job holds the write token, and it runs no build code: it only uploads the finished APK.
+  attach:
+    if: github.event_name == 'release'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.apk.outputs.file }}
       - name: Attach to the release
-        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.name.outputs.file }}" --clobber
+          TAG: ${{ github.event.release.tag_name }}
+          FILE: ${{ needs.apk.outputs.file }}
+        run: gh release upload "$TAG" "$FILE" --clobber --repo "$GITHUB_REPOSITORY"

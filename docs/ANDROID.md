@@ -4,8 +4,8 @@ GitHub Actions builds an installable APK of the app (`.github/workflows/android.
 
 | When | Where the APK goes |
 |---|---|
-| Any push to a branch that changes the app | the run's **Artifacts** (a test APK; kept 30 days) |
-| Push to `main` | the run's Artifacts (the main APK) |
+| Any push to a branch that changes the app (or its packages / this workflow) | the run's **Artifacts** (a test APK; kept 30 days) |
+| Push to `main` that changes the same | the run's Artifacts (the main APK) |
 | A release is published | attached to that release |
 | **Actions → Android APK → Run workflow** | the run's Artifacts |
 
@@ -23,13 +23,16 @@ GitHub Actions builds an installable APK of the app (`.github/workflows/android.
 ## Signing (do this once, before the first real release)
 
 Without signing secrets the APK is signed with a test key: it installs fine, but a later APK signed with a
-real key can't update over it (you'd uninstall first). To sign with your own key:
+real key can't update over it (you'd uninstall first). **Uninstalling deletes everything the app keeps on
+the phone, including authenticator accounts**: save an encrypted backup (Authenticator → encrypted backup) and
+keep GitHub's recovery codes before you uninstall. To sign with your own key:
 
 1. On your computer:
    `keytool -genkeypair -v -keystore gitling.keystore -alias gitling -keyalg RSA -keysize 2048 -validity 10000`
 2. Keep `gitling.keystore` and its passwords safe (a password manager). Losing it means users must reinstall.
 3. In the repo: **Settings → Secrets and variables → Actions → New repository secret**, add:
-   - `ANDROID_KEYSTORE_BASE64`: the file as base64 (`base64 -w0 gitling.keystore`; on Windows
+   - `ANDROID_KEYSTORE_BASE64`: the file as base64 (Linux `base64 -w0 gitling.keystore`; macOS
+     `base64 -i gitling.keystore | tr -d '\n'`; on Windows
      `[Convert]::ToBase64String([IO.File]::ReadAllBytes("gitling.keystore"))`)
    - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`gitling`), `ANDROID_KEY_PASSWORD`
 
