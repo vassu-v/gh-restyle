@@ -19,7 +19,8 @@ import { Platform } from 'react-native';
  * ('token' / 'key' on web, 'gitling.token' on native) so nobody is signed out by an update.
  */
 export type Vault = {
-  get(): Promise<string | null>;
+  /** `fresh`: never answer from memory; throw if the saved value can't be read (strict vaults only). */
+  get(opts?: { fresh?: boolean }): Promise<string | null>;
   set(value: string): Promise<void>;
   clear(): Promise<void>;
 };
@@ -85,7 +86,7 @@ function webVault(o: { dataKey: string; cryptoKey: string; legacyLocalStorageKey
   }
 
   const api: Vault = {
-    async get() {
+    async get(opts?: { fresh?: boolean }) {
       if (o.legacyLocalStorageKey) {
         try {
           const legacy = localStorage.getItem(o.legacyLocalStorageKey);
@@ -98,7 +99,7 @@ function webVault(o: { dataKey: string; cryptoKey: string; legacyLocalStorageKey
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv as BufferSource }, await key(), box.data);
         return new TextDecoder().decode(plain);
       } catch (e) {
-        if (o.strict && memory === null) throw e; // saved but unreadable: say so, so nothing overwrites it
+        if (o.strict && (memory === null || opts?.fresh)) throw e; // saved but unreadable: say so, so nothing overwrites it
         return memory;
       }
     },

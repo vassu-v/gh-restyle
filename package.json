@@ -29,6 +29,7 @@
     "test:fuzz": "vitest run tests/fuzz",
     "test:coverage": "vitest run --coverage",
     "verify": "node scripts/verify.mjs",
+    "e2e:authenticator:scan": "node scripts/e2e-authenticator-scan.mjs",
     "e2e:custom-theme": "node scripts/e2e-custom-theme.mjs",
     "e2e:extension:vars": "node scripts/e2e-theme-vars.mjs"
   },
@@ -37,6 +38,7 @@
     "esbuild": "^0.28.2",
     "fast-check": "^3.23.2",
     "playwright": "^1.63.0",
+    "qrcode": "^1.5.4",
     "vitest": "^3.2.7"
   },
   "engines": {
