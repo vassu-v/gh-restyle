@@ -18,15 +18,22 @@ export function fontStacks(design: Design) {
 /** The radius (px) GitHub's medium corners get: a custom theme's, else from the Corners setting. */
 export const radiusOf = (design: Design) => design.theme.custom?.radius ?? (design.theme.tiles === 'plain' ? 12 : 10);
 
-/** Custom CSS made safe to inject as text: no remote @import (or any @import), at most 20 KB. */
+const FETCHING = new Set(['url', 'src', 'image', 'image-set', '-webkit-image-set', 'cross-fade', '-webkit-cross-fade', 'element', '-moz-element']);
+
+/** Custom CSS made safe to inject as text: no @import and nothing that loads from the network (url() and the
+ *  like), at most 20 KB. */
 export function safeCss(css: string | undefined): string {
   if (!css) return '';
   // At-keywords may be written with CSS escapes (@\69mport is @import): decode the name before checking it.
-  const unescape = (n: string) => n.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => String.fromCodePoint(parseInt(h, 16) || 0xfffd)).replace(/\\(.)/g, '$1');
+  const cp = (h: string) => { const n = parseInt(h, 16); return String.fromCodePoint(n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? n : 0xfffd); };
+  const unescape = (n: string) => n.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => cp(h)).replace(/\\(.)/g, '$1');
   const MARK = '\u0000gitling-import\u0000';
   return css.slice(0, 20 * 1024).replace(/\u0000/g, '')
     .replace(/@((?:\\[0-9a-f]{1,6}\s?|\\[^\n]|[\w-])+)/gi, (m, name: string) => (unescape(name).toLowerCase() === 'import' ? MARK : m))
     .replace(new RegExp(`${MARK}[^;]*;?`, 'g'), '/* @import removed */')
+    // Nothing may load from the network: a rule like input[value^="a"]{background:url(https://…)} would send
+    // page details (tokens, emails) to another site. Functions that fetch are renamed so the browser drops them.
+    .replace(/((?:\\[0-9a-f]{1,6}\s?|\\[^\n]|[\w-])+)\(/gi, (m, name: string) => (FETCHING.has(unescape(name).toLowerCase()) ? 'gitling-blocked(' : m))
     .replace(/<\/style/gi, '<\\/style');
 }
 

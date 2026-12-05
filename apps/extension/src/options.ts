@@ -245,7 +245,7 @@ async function readVars(final: boolean) {
   $<HTMLInputElement>('ct-radius').addEventListener('change', (e) => custom((x) => ({ ...x, radius: Number((e.target as HTMLInputElement).value) })));
   $('ct-radius-reset').addEventListener('click', () => custom((x) => ({ ...x, radius: undefined })));
   // Custom CSS: CSS you type is yours, so it's accepted; CSS from an import waits for the notice.
-  $('css-save').addEventListener('click', () => { const v = $<HTMLTextAreaElement>('css').value; storeCss({ css: v, on: !!v.trim(), accepted: true }, v.trim() ? 'Custom CSS saved. It applies on github.com only.' : 'Custom CSS removed.'); });
+  $('css-save').addEventListener('click', () => { const v = $<HTMLTextAreaElement>('css').value; storeCss({ css: v, on: !!v.trim() && (css.accepted || v !== css.css), accepted: css.accepted || v !== css.css }, v.trim() ? 'Custom CSS saved. It applies on github.com only.' : 'Custom CSS removed.'); });
   $<HTMLInputElement>('css-on').addEventListener('change', (e) => {
     const want = (e.target as HTMLInputElement).checked;
     if (want && !css.accepted) { $<HTMLInputElement>('css-on').checked = false; $('css-notice').hidden = false; return; }
@@ -263,9 +263,13 @@ async function readVars(final: boolean) {
     s.design = r.design; s.enabled = true;
     if (!(await save())) return;
     // CSS from someone else's design is stored but never applied until the person confirms the notice.
-    if (importedCss) { css = { css: importedCss, on: false, accepted: false }; await saveCss(css); render(); }
     // Variables are values only (checked; nothing can load or run), so a design's own apply straight away.
-    if (importedVars) { mine = { ...importedVars }; await saveVars(mine); render(); }
+    // A design without CSS or variables leaves yours as they are (documented in docs/EXTENSION.md).
+    try {
+      if (importedCss) { css = { css: importedCss, on: false, accepted: false }; await saveCss(css); }
+      if (importedVars) { mine = { ...importedVars }; await saveVars(mine); }
+    } catch (e) { render(); return msg(`Applied the design, but couldn't save its CSS or variables: ${(e as Error).message}`, false); }
+    render();
     $<HTMLTextAreaElement>('code').value = '';
     msg(`${r.name ? `“${r.name}” applied` : 'Applied'} from ${from}.${r.dropped.length ? ` Left out: ${r.dropped.join(', ')}.` : ''}${importedVars ? ` It sets ${Object.keys(importedVars).length} variable${Object.keys(importedVars).length === 1 ? '' : 's'} (see Variables).` : ''}${importedCss ? ' It has custom CSS: see the notice under Custom CSS.' : ''} Open GitHub tabs update right away.`, true);
   };

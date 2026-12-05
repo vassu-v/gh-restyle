@@ -193,14 +193,20 @@ export function salvageDesign(input: unknown, fallback: Design): { design: Desig
       const vars = t?.custom?.vars;
       if (vars && typeof vars === 'object') {
         const kept: Record<string, string> = {};
+        const bad: string[] = [];
         for (const [name, v] of Object.entries(vars as Record<string, unknown>)) {
           if (Object.keys(kept).length < VARS_MAX && isVarName(name) && typeof v === 'string' && v.length <= VAR_VALUE_MAX && varValueProblem(v) === null) kept[name] = v;
-          else dropped.push(`variable ${name.slice(0, 60)}`);
+          else bad.push(name);
         }
         const custom = { ...t!.custom, vars: Object.keys(kept).length ? kept : undefined };
         if (!custom.vars) delete custom.vars;
         const retry = Design.shape[k].safeParse({ ...(src.theme as object), custom });
-        if (retry.success) r = retry; else dropped.splice(dropped.length - Object.keys(vars).length + Object.keys(kept).length);
+        if (retry.success) {
+          r = retry;
+          // Named one by one up to 10; a file with thousands of junk keys gets one summary line, not a wall.
+          for (const name of bad.slice(0, 10)) dropped.push(`variable ${name.slice(0, 60)}`);
+          if (bad.length > 10) dropped.push(`${bad.length - 10} more variables`);
+        }
       }
     }
     // A custom theme this version rejects is left out on its own; the rest of the look still loads.
