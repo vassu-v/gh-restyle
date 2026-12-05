@@ -64,7 +64,7 @@ export async function scanWithCamera(video: HTMLVideoElement, onText: (text: str
   const stop = () => { stopped = true; stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; canvas.width = 0; canvas.height = 0; };
   if (cancelled()) { stop(); return stop; } // stopped (or left) while the permission prompt was open
   video.srcObject = stream; video.muted = true; video.setAttribute('playsinline', 'true');
-  await video.play().catch(() => {});
+  void video.play().catch(() => {}); // not awaited: a stop must work while playback is still starting
   const tick = async () => {
     if (!stopped && cancelled()) stop();
     if (stopped) return;

@@ -72,24 +72,27 @@ export function AddByScan({ defaultName, onAdded }: { defaultName: string; onAdd
 
   const fromPicture = async () => {
     stopCamera(); // a camera result must not replace the picture's account
+    const me = run.current; // a newer camera or picture makes this one's result stale
     setErr(null); setPending(null);
     const f = await pickFile('image/*');
-    if (!f) return;
+    if (!f || run.current !== me) return;
     if (f.size > MAX_IMAGE) { setErr('That picture is too big. Try a screenshot of just the QR code.'); return; }
     try {
       const text = await readQrFromFile(f);
+      if (run.current !== me) return;
       if (!text) { setErr('No QR code found in that picture. Try a clearer screenshot with the whole code in it.'); return; }
       found(text);
-    } catch { setErr("Couldn't open that picture (or it's too large). Try a screenshot of just the QR code."); }
+    } catch { if (run.current === me) setErr("Couldn't open that picture (or it's too large). Try a screenshot of just the QR code."); }
   };
 
   const confirm = async () => {
     if (!pending) return;
+    const submitted = pending;
     setBusy(true);
     try {
-      const r = await otpStore.add(pending);
+      const r = await otpStore.add(submitted);
       if (!r.ok) { setErr(r.error); return; }
-      setPending(null); onAdded();
+      setPending((cur) => (cur === submitted ? null : cur)); onAdded();
     } finally { setBusy(false); }
   };
 
@@ -98,8 +101,8 @@ export function AddByScan({ defaultName, onAdded }: { defaultName: string; onAdd
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         {canUseCamera() ? (scanning
           ? <Button kind="quiet" label="Stop camera" onPress={stopCamera} />
-          : <Button kind="quiet" icon="eye" label="Scan QR code" onPress={startCamera} />) : null}
-        <Button kind="quiet" icon="folder-open" label="From a screenshot" onPress={fromPicture} />
+          : <Button kind="quiet" icon="eye" label="Scan QR code" disabled={busy} onPress={startCamera} />) : null}
+        <Button kind="quiet" icon="folder-open" label="From a screenshot" disabled={busy} onPress={fromPicture} />
       </View>
       {scanning ? <View ref={box as never} testID="otp-camera" style={{ height: 260, borderRadius: t.r.md, overflow: 'hidden', backgroundColor: t.c.el2 }} /> : null}
       {pending ? (

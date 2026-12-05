@@ -163,7 +163,8 @@ function subscribe(l: () => void) {
 /** Every saved account, read fresh from the vault (for backups). Throws when some can't be read, so a backup
  *  never quietly leaves accounts out. */
 async function snapshot(): Promise<OtpAccount[]> {
-  const r = await readNow();
+  // Fresh from storage: a failed read throws instead of returning this tab's possibly older copy.
+  const r = parse(await vault.get({ fresh: true }));
   if (r.lossy) throw new Error("Some accounts saved on this device can't be read, so a backup would miss them. Update Gitling and try again.");
   return r.list;
 }

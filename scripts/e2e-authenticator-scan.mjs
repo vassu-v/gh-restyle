@@ -265,7 +265,7 @@ const cardCodes = async (page) => (await page.getByTestId('otp-code').allInnerTe
   const b3 = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--deny-permission-prompts'] });
   const d = await newCtx(b3);
   await btn(d.page, 'Scan QR code').click();
-  log(await errShown(d.page, /allow.*camera|camera.*allow|from a screenshot/i), 'camera permission denied: error mentions allowing the camera or adding from a screenshot');
+  log(await errShown(d.page, /allowed to use the camera|Couldn.t open the camera\. Add from a screenshot/i), 'camera permission denied: error mentions allowing the camera or adding from a screenshot');
   await b3.close();
 }
 
