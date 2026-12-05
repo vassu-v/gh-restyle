@@ -1,0 +1,83 @@
+name: Android APK
+# Builds an installable APK of the app with Gradle on GitHub's runners (no Expo account needed).
+# - any branch push or "Run workflow": a test APK, downloadable from the run's Artifacts
+# - main: the main APK, also in Artifacts
+# - a published release: the APK is attached to that release
+# Signing: with the ANDROID_KEYSTORE_* secrets set (see docs/ANDROID.md) the APK is release-signed, so new
+# versions install over old ones. Without them it's signed with the template's debug key: fine for testing.
+on:
+  push:
+    branches: ['**']
+    paths: ['apps/app/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # only used to attach the APK to a release
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate the native Android project
+        working-directory: apps/app
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Release signing (only when the secrets are set)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        if: env.KEYSTORE_B64 != ''
+        working-directory: apps/app/android
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > app/gitling-release.keystore
+          cat >> gradle.properties <<PROPS
+          GITLING_STORE_FILE=gitling-release.keystore
+          GITLING_STORE_PASSWORD=$KEYSTORE_PASSWORD
+          GITLING_KEY_ALIAS=$KEY_ALIAS
+          GITLING_KEY_PASSWORD=$KEY_PASSWORD
+          PROPS
+          # Point the template's release build at that key instead of the debug one.
+          perl -0pi -e 's/(signingConfigs \{)/$1\n        gitling {\n            storeFile file(GITLING_STORE_FILE)\n            storePassword GITLING_STORE_PASSWORD\n            keyAlias GITLING_KEY_ALIAS\n            keyPassword GITLING_KEY_PASSWORD\n        }/; s/(release \{[^}]*?)signingConfig signingConfigs\.debug/$1signingConfig signingConfigs.gitling/s' app/build.gradle
+          grep -q 'signingConfigs.gitling' app/build.gradle
+      - name: Build the APK
+        working-directory: apps/app/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Name it
+        id: name
+        run: |
+          ref="${{ github.event.release.tag_name || github.ref_name }}"
+          safe=$(echo "$ref" | tr '/' '-')
+          f="gitling-$safe-$(git rev-parse --short HEAD).apk"
+          mv apps/app/android/app/build/outputs/apk/release/app-release.apk "$f"
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}
+          retention-days: 30
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.name.outputs.file }}" --clobber
