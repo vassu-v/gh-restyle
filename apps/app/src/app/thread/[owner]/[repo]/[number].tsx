@@ -29,8 +29,8 @@ export default function Thread() {
   const me = useMe();
   const [draft, setDraft] = useState(''); const [composing, setComposing] = useState(false);
   const [armed, setArmed] = useState(false);
-  // Under ~400 dp the four bottom buttons only fit with Review as an icon (Merge keeps its word).
-  const narrow = useWindowDimensions().width < 400;
+  // Comment + Review + Merge + Close fit from ~380 dp (with 16 px button padding); below that Review becomes an icon.
+  const narrow = useWindowDimensions().width < 380;
   // One disarm timer at a time: an older timer must not disarm a button re-armed (or a method picked) since.
   const disarm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(disarm.current), []);
@@ -216,12 +216,12 @@ export default function Thread() {
         <View style={{ flexDirection: 'row', gap: 8, width: '100%', maxWidth: 520, paddingHorizontal: 14 }}>
           <Button kind="quiet" icon="message-square" style={glass(t)} accessibilityLabel="Write a comment" onPress={() => { setSeg('conv'); setComposing(true); }} />
           {p && open ? (
-            <Button kind="quiet" icon="list-checks" style={[glass(t), canWrite ? {} : { flex: 1 }]} label={canWrite && narrow ? (drafts.length ? `${drafts.length}` : undefined) : `Review${drafts.length ? ` · ${drafts.length}` : ''}`}
+            <Button kind="quiet" icon="list-checks" style={[glass(t), { paddingHorizontal: 16 }, canWrite ? {} : { flex: 1 }]} label={canWrite && narrow ? (drafts.length ? `${drafts.length}` : undefined) : `Review${drafts.length ? ` · ${drafts.length}` : ''}`}
               accessibilityLabel={`Review${drafts.length ? `, ${drafts.length} drafts` : ''}`}
               onPress={() => { setSeg('conv'); setReviewing(true); setReviewDone(null); }} />
           ) : null}
           {p && open && canWrite && !closeArmed ? (
-            <Button style={{ flex: 1 }} icon="git-merge" disabled={p.mergeable === false || p.draft || actions.merge.isPending}
+            <Button style={{ flex: 1, paddingHorizontal: 16 }} icon="git-merge" disabled={p.mergeable === false || p.draft || actions.merge.isPending}
               label={actions.merge.isPending ? 'Merging…' : armed ? (narrow ? 'Confirm' : 'Tap again to merge') : 'Merge'}
               accessibilityLabel={armed ? `Tap again to ${MERGE_VERB[chosen]}` : 'Merge'}
               onPress={() => { clearTimeout(disarm.current); setCloseArmed(false); if (!armed) { setArmed(true); disarm.current = setTimeout(() => setArmed(false), 6000); return; } setArmed(false); actions.merge.mutate(chosen); }} />
