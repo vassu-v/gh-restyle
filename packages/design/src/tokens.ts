@@ -43,6 +43,16 @@ export const inkOn = (c: string) => (contrast(c, '#FFFFFF') >= contrast(c, '#111
 
 /** The device's own fonts, for the "system" choices of a custom theme. */
 export const SYSTEM_FONTS = { ui: 'system-ui', mono: 'ui-monospace' } as const;
+/**
+ * The device's own fonts by weight. Browsers know system-ui / ui-monospace; Android doesn't and quietly falls back to
+ * a proportional sans (so "system mono" code wasn't monospace). Native gets Android's own family names instead.
+ * No react-native import here (the extension shares this file), so "native" is "no document".
+ */
+const isNative = typeof document === 'undefined' && typeof navigator !== 'undefined' && (navigator as { product?: string }).product === 'ReactNative';
+const systemUi = isNative
+  ? { regular: 'sans-serif', medium: 'sans-serif-medium', semibold: 'sans-serif-medium', bold: 'sans-serif-medium' }
+  : { regular: SYSTEM_FONTS.ui, medium: SYSTEM_FONTS.ui, semibold: SYSTEM_FONTS.ui, bold: SYSTEM_FONTS.ui };
+const systemMono = isNative ? { regular: 'monospace', medium: 'monospace' } : { regular: SYSTEM_FONTS.mono, medium: SYSTEM_FONTS.mono };
 
 /** The number style a custom theme's numbers font stands for (content.css and the app size each one). */
 export const numbersOf = (design: Design): Design['theme']['numbers'] => {
@@ -92,8 +102,8 @@ export function resolveTokens(design: Design): Tokens {
   const numFamily = numbers === 'dot' ? FONT_FAMILIES.dot : numbers === 'mono' ? FONT_FAMILIES.mono.medium : FONT_FAMILIES.ui.semibold;
   const body = custom?.fonts?.body;
   const ui = body === 'geist-mono' ? { regular: FONT_FAMILIES.mono.regular, medium: FONT_FAMILIES.mono.medium, semibold: FONT_FAMILIES.mono.medium, bold: FONT_FAMILIES.mono.medium }
-    : body === 'system' ? { regular: SYSTEM_FONTS.ui, medium: SYSTEM_FONTS.ui, semibold: SYSTEM_FONTS.ui, bold: SYSTEM_FONTS.ui } : FONT_FAMILIES.ui;
-  const mono = custom?.fonts?.mono === 'system-mono' ? { regular: SYSTEM_FONTS.mono, medium: SYSTEM_FONTS.mono } : FONT_FAMILIES.mono;
+    : body === 'system' ? systemUi : FONT_FAMILIES.ui;
+  const mono = custom?.fonts?.mono === 'system-mono' ? systemMono : FONT_FAMILIES.mono;
   const R = custom?.radius;
   return {
     mode,

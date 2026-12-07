@@ -74,6 +74,15 @@ export function useRuns(repo: string | undefined) {
   const { api, k } = useApi();
   return useQuery({ queryKey: [k, 'runs', repo], queryFn: () => api.runs(repo!), enabled: !!repo, staleTime: 5 * 60e3 });
 }
+export function useReleases(owner: string, name: string) {
+  const { api, k } = useApi();
+  return useInfiniteQuery({
+    queryKey: [k, 'releases', owner, name], initialPageParam: 1, staleTime: 5 * 60e3,
+    queryFn: ({ pageParam }) => api.releases(owner, name, pageParam),
+    getNextPageParam: (last, all) => (last.length === 20 ? all.length + 1 : undefined), // one empty request at an exact multiple of 20 is fine
+  });
+}
+
 export function useRepo(owner: string, name: string) {
   const { api, k } = useApi();
   return useQuery({ queryKey: [k, 'repo', owner, name], queryFn: () => api.repo(owner, name), staleTime: 5 * 60e3 });
@@ -93,7 +102,7 @@ export function useStar(full: string) {
     onError: (_e, on) => { qc.setQueryData(key, !on); },
     onSettled: () => qc.invalidateQueries({ queryKey: [k, 'starred'] }),
   });
-  return { starred: q.data ?? false, known: q.isSuccess, toggle: () => m.mutate(!q.data), error: m.error };
+  return { starred: q.data ?? false, known: q.isSuccess, toggle: () => { if (q.isSuccess && !m.isPending) m.mutate(!q.data); }, error: m.error };
 }
 export function useBranches(owner: string, name: string, enabled = true) {
   const { api, k } = useApi();

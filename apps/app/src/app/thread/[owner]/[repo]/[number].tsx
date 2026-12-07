@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTokens } from '@/design/DesignProvider';
 import type { DraftComment, MergeMethod, ReviewComment, ReviewState } from '@gitling/github';
@@ -29,6 +29,8 @@ export default function Thread() {
   const me = useMe();
   const [draft, setDraft] = useState(''); const [composing, setComposing] = useState(false);
   const [armed, setArmed] = useState(false);
+  // Comment + Review + Merge + Close fit from ~380 dp (with 16 px button padding); below that Review becomes an icon.
+  const narrow = useWindowDimensions().width < 380;
   // One disarm timer at a time: an older timer must not disarm a button re-armed (or a method picked) since.
   const disarm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(disarm.current), []);
@@ -102,7 +104,7 @@ export default function Thread() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: (t.c[st.k] as string) + '22' }}>
               <Icon name={st.icon} size={15} color={t.c[st.k]} /><T v="bodyStrong" c={st.k} style={{ fontSize: 13 }}>{st.label}</T>
             </View>
-            {p ? <T v="monoS" c="mut">{p.base.ref} ← {p.head.ref}</T> : <T v="monoS" c="mut">{it.user.login} · {rel(it.created_at)}</T>}
+            {p ? <T v="monoS" c="mut" lines={1} style={{ flexShrink: 1 }}>{p.base.ref} ← {p.head.ref}</T> : <T v="monoS" c="mut">{it.user.login} · {rel(it.created_at)}</T>}
             {it.labels.map((l) => <View key={l.name} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#' + l.color + '88' }}><T v="monoS" style={{ color: t.mode === 'dark' ? '#' + l.color : t.c.fg }}>{l.name}</T></View>)}
           </View>
         </View>
@@ -214,12 +216,14 @@ export default function Thread() {
         <View style={{ flexDirection: 'row', gap: 8, width: '100%', maxWidth: 520, paddingHorizontal: 14 }}>
           <Button kind="quiet" icon="message-square" style={glass(t)} accessibilityLabel="Write a comment" onPress={() => { setSeg('conv'); setComposing(true); }} />
           {p && open ? (
-            <Button kind="quiet" icon="list-checks" style={[glass(t), canWrite ? {} : { flex: 1 }]} label={`Review${drafts.length ? ` · ${drafts.length}` : ''}`}
+            <Button kind="quiet" icon="list-checks" style={[glass(t), { paddingHorizontal: 16 }, canWrite ? {} : { flex: 1 }]} label={canWrite && narrow ? (drafts.length ? `${drafts.length}` : undefined) : `Review${drafts.length ? ` · ${drafts.length}` : ''}`}
+              accessibilityLabel={`Review${drafts.length ? `, ${drafts.length} drafts` : ''}`}
               onPress={() => { setSeg('conv'); setReviewing(true); setReviewDone(null); }} />
           ) : null}
           {p && open && canWrite && !closeArmed ? (
-            <Button style={{ flex: 1 }} icon="git-merge" disabled={p.mergeable === false || p.draft || actions.merge.isPending}
-              label={actions.merge.isPending ? 'Merging…' : armed ? `Tap again to ${MERGE_VERB[chosen]}` : 'Merge'}
+            <Button style={{ flex: 1, paddingHorizontal: 16 }} icon="git-merge" disabled={p.mergeable === false || p.draft || actions.merge.isPending}
+              label={actions.merge.isPending ? 'Merging…' : armed ? (narrow ? 'Confirm' : 'Tap again to merge') : 'Merge'}
+              accessibilityLabel={armed ? `Tap again to ${MERGE_VERB[chosen]}` : 'Merge'}
               onPress={() => { clearTimeout(disarm.current); setCloseArmed(false); if (!armed) { setArmed(true); disarm.current = setTimeout(() => setArmed(false), 6000); return; } setArmed(false); actions.merge.mutate(chosen); }} />
           ) : !p && canWrite ? (
             <Button style={{ flex: 1 }} kind={open && closeArmed ? 'danger' : 'quiet'} label={open ? (closeArmed ? 'Tap again to close' : 'Close issue') : 'Reopen'} disabled={actions.setState.isPending} onPress={() => (open ? close() : actions.setState.mutate('open'))} />
@@ -228,7 +232,7 @@ export default function Thread() {
           ) : !(p && open) ? <View style={{ flex: 1 }} /> : null}
           {p && open && canWrite && !armed ? (
             <Button kind={closeArmed ? 'danger' : 'quiet'} icon="x" style={[glass(t), closeArmed ? { flex: 1 } : {}]} disabled={actions.setState.isPending}
-              label={closeArmed ? 'Tap again to close' : 'Close'} accessibilityLabel={closeArmed ? 'Tap again to close the pull request' : 'Close pull request'} onPress={close} />
+              label={closeArmed ? 'Tap again to close' : undefined} accessibilityLabel={closeArmed ? 'Tap again to close the pull request' : 'Close pull request'} onPress={close} />
           ) : null}
         </View>
         {[actions.merge.error, actions.setState.error].filter(Boolean).slice(0, 1).map((e) => <T key="e" v="sub" c="bad" style={{ marginTop: 6 }}>{(e as Error).message}</T>)}

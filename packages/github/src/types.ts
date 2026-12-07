@@ -20,6 +20,13 @@ export type Repo = {
 
 export type Label = { name: string; color: string };
 
+export type ReleaseAsset = { id: number; name: string; size: number; download_count: number; browser_download_url: string };
+export type Release = {
+  id: number; tag_name: string; name: string | null; draft: boolean; prerelease: boolean;
+  created_at: string; published_at: string | null; author: User; html_url: string;
+  /** Markdown source. */ body?: string | null; assets: ReleaseAsset[];
+};
+
 export type Issue = {
   number: number; title: string; user: User; state: 'open' | 'closed';
   created_at: string; updated_at: string; closed_at: string | null;

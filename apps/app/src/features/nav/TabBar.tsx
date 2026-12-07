@@ -33,9 +33,9 @@ export function TabBar({ state, navigateToTab }: Props) {
             const on = current === TAB_ROUTE[id];
             return (
               <Pressable key={id} onPress={() => { const r = state.routes.find((x) => x.name === TAB_ROUTE[id]); if (r) navigateToTab(r.key); }} accessibilityRole="tab" accessibilityLabel={TAB_LABEL[id]} accessibilityState={{ selected: on }}
-                style={{ width: 54, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (t.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)') : 'transparent' }}>
+                style={{ flex: 1, maxWidth: 54, minWidth: 0, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (t.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)') : 'transparent' }}>
                 <Icon name={TAB_ICON[id]} size={22} color={on ? t.c.fg : t.c.mut} />
-                {id === 'inbox' && unread > 0 && !on ? <View style={{ position: 'absolute', top: 9, right: 13, width: 7, height: 7, borderRadius: 4, backgroundColor: t.c.acc }} /> : null}
+                {id === 'inbox' && unread > 0 && !on ? <View style={{ position: 'absolute', top: 9, right: '24%', width: 7, height: 7, borderRadius: 4, backgroundColor: t.c.acc }} /> : null}
               </Pressable>
             );
           })}

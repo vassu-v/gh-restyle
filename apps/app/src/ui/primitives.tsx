@@ -122,9 +122,9 @@ export function Button({ label, icon, onPress, kind = 'primary', disabled, style
   const fg = kind === 'primary' ? t.c.onFg : kind === 'danger' ? t.c.bad : t.c.fg;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [{ height: 50, minWidth: 50, paddingHorizontal: label ? 20 : 0, borderRadius: 25, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.4 : pressed ? 0.8 : 1, borderWidth: kind === 'primary' ? 0 : 1, borderColor: t.c.glassBorder }, style]}>
+      style={({ pressed }) => [{ height: 50, minWidth: 50, flexShrink: 1, paddingHorizontal: label ? 20 : 0, borderRadius: 25, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.4 : pressed ? 0.8 : 1, borderWidth: kind === 'primary' ? 0 : 1, borderColor: t.c.glassBorder }, style]}>
       {icon ? <Icon name={icon} size={19} color={fg} /> : null}
-      {label ? <Text style={{ color: fg, fontFamily: t.font.ui.semibold, fontSize: t.scale(16) }}>{label}</Text> : null}
+      {label ? <Text numberOfLines={1} style={{ flexShrink: 1, color: fg, fontFamily: t.font.ui.semibold, fontSize: t.scale(16) }}>{label}</Text> : null}
     </Pressable>
   );
 }

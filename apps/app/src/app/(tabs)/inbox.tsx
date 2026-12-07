@@ -2,6 +2,7 @@ import { SAMPLE_NOTIFICATION_ACTORS, type Notification } from '@gitling/github';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTokens } from '@/design/DesignProvider';
 import { useNotifications, useTriage } from '@/data/queries';
 import { SwipeRow } from '@/features/inbox/SwipeRow';
@@ -22,7 +23,7 @@ function open(n: Notification) {
 }
 
 export default function Inbox() {
-  const t = useTokens(); const { isSample } = useSession();
+  const t = useTokens(); const { isSample } = useSession(); const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ filter?: string }>();
   const [f, setF] = useState<F>('all');
   // A tile can open the inbox on a filter: follow the param when it changes.
@@ -90,7 +91,7 @@ export default function Inbox() {
         {list.length ? <T v="monoS" c="dim" style={{ textAlign: 'center', paddingTop: 18 }}>swipe right for done · left to mark read</T> : null}
       </Screen>
       {toast ? (
-        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 4 + 58 + 12, alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center', backgroundColor: t.c.fg, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11 }}>
             <T v="bodyStrong" style={{ color: t.c.onFg }}>{toast.kind === 'done' ? 'Marked done' : 'Marked read'}</T>
             <Pressable onPress={undoLast} hitSlop={10}><T v="bodyStrong" style={{ color: t.c.onFg, textDecorationLine: 'underline' }}>Undo</T></Pressable>
