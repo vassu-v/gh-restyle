@@ -142,6 +142,11 @@ export default function Studio() {
               <View style={{ gap: 10 }}>
                 <DesignPreview design={parsed.design} />
                 <T v="monoS" c="mut">{parsed.name && !describeDesign(parsed.design).startsWith(parsed.name) ? `${parsed.name} · ` : ''}{describeDesign(parsed.design)}</T>
+                {(() => {
+                  // Link shortcuts in someone else's design can point anywhere: say where before you apply it.
+                  const hosts = [...new Set(parsed.design.tiles.flatMap((x) => { const g = x.target; const u = g.type === 'link' ? g.url : g.type === 'ask' && g.dest === 'link' ? g.template.replace('{query}', 'q') : null; if (!u) return []; try { const h = new URL(u); return [h.host || h.protocol]; } catch { return []; } }))];
+                  return hosts.length ? <T v="sub" c="wait">{`Its link shortcuts open: ${hosts.join(', ')}`}</T> : null;
+                })()}
                 {parsed.dropped.length ? <T v="sub" c="wait">{`Left out (not valid in this version): ${parsed.dropped.join(', ')}`}</T> : null}
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Button style={{ flex: 1 }} label="Apply this design" onPress={() => { replace(parsed.design); appliedDesign(); setCode(''); flash(true, 'Design applied. Undo is available.'); if (params.import) router.setParams({ import: '' }); }} />

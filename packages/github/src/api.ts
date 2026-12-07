@@ -114,9 +114,14 @@ export function createApi(client: GitHubClient) {
     branches: (owner: string, repo: string) => all<Branch>(`${repoPath(owner, repo)}/branches?per_page=100`, 3),
     runs: (full: string) => get<WorkflowRuns>(`/repos/${fullPath(full)}/actions/runs?per_page=24`),
     /** Issues only (GitHub's /issues list also returns PRs; they're filtered out). */
-    issues: async (owner: string, repo: string, state: 'open' | 'closed', p = 1) => {
-      const r = await page<Issue>(`${repoPath(owner, repo)}/issues?state=${state}&per_page=30&sort=updated`, p);
-      return { ...r, items: r.items.filter((i) => !i.pull_request) };
+    // A page can be all PRs (busy repos), which would read as "no issues": keep going, up to 5 pages, until one has issues.
+    issues: async (owner: string, repo: string, state: 'open' | 'closed', p = 1): Promise<Page<Issue>> => {
+      for (let n = p, tries = 0; ; tries++) {
+        const r = await page<Issue>(`${repoPath(owner, repo)}/issues?state=${state}&per_page=30&sort=updated`, n);
+        const items = r.items.filter((i) => !i.pull_request);
+        if (items.length || r.next == null || tries >= 4) return { items, next: r.next };
+        n = r.next;
+      }
     },
     pulls: (owner: string, repo: string, state: 'open' | 'closed', p = 1) => page<PullRequest>(`${repoPath(owner, repo)}/pulls?state=${state}&per_page=30&sort=updated&direction=desc`, p),
 

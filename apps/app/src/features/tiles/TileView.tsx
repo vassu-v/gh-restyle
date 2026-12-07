@@ -21,7 +21,7 @@ function useTileCount(tile: Tile) {
   return null;
 }
 
-export function openTarget(target: TileTarget, label: string) {
+export function openTarget(target: TileTarget, label: string, tileId?: string) {
   switch (target.type) {
     case 'search': return router.push({ pathname: '/search', params: { q: target.q, title: label, kind: 'issues' } });
     case 'repo': {
@@ -36,7 +36,9 @@ export function openTarget(target: TileTarget, label: string) {
     case 'file': { const [o, n] = target.repo.split('/'); return router.push(routes.blob(o, n, target.path)); }
     case 'link': return openUrl(target.url);
     case 'inbox': return router.navigate({ pathname: '/inbox', params: { filter: target.filter } });
-    case 'ask': return router.push({ pathname: '/ask', params: { prompt: target.prompt, template: target.template, dest: target.dest } });
+    // Only the tile's id travels in the URL: /ask reads the prompt and link from your own design, so a link someone
+    // sends you can't put their words in Gitling's UI or send what you type to their site.
+    case 'ask': return tileId ? router.push({ pathname: '/ask', params: { tile: tileId } }) : undefined;
   }
 }
 
@@ -44,7 +46,7 @@ export function TileView({ tile, preview, onLongPress }: { tile: Tile; preview?:
   const t = useTokens();
   const count = useTileCount(tile);
   const { isSample } = useSession();
-  const press = () => (!isSample && isSampleTarget(tile.target) ? router.push({ pathname: '/tile/[id]', params: { id: tile.id, setup: '1' } }) : openTarget(tile.target, tile.label));
+  const press = () => (!isSample && isSampleTarget(tile.target) ? router.push({ pathname: '/tile/[id]', params: { id: tile.id, setup: '1' } }) : openTarget(tile.target, tile.label, tile.id));
   const tinted = tile.tint !== '#8D8F96';
   const ink = fit(tile.tint, t.c.el, 3.2); // readable on light and dark backgrounds
   const window = t.tiles === 'window';

@@ -2,20 +2,28 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { isSafeLink } from '@gitling/design';
-import { useTokens } from '@/design/DesignProvider';
+import { useDesign } from '@/design/DesignProvider';
 import { BLOCKED_LINK_MESSAGE } from '@/lib/links';
 import { Button, T } from '@/ui/primitives';
 
+const hostOf = (tpl: string) => { try { const u = new URL(tpl.replace('{query}', 'q')); return u.host || u.protocol; } catch { return 'a link'; } };
+
 /** "Ask first" tiles: type something, then go to a search or a link built from it. */
 export default function Ask() {
-  const t = useTokens();
-  const { prompt, template, dest } = useLocalSearchParams<{ prompt: string; template: string; dest: 'issues' | 'repos' | 'link' }>();
+  const { design, tokens: t } = useDesign();
+  // The prompt and link come from your own "ask first" tile, never from the URL (see openTarget).
+  const { tile: tileId } = useLocalSearchParams<{ tile?: string }>();
+  const target = design.tiles.find((x) => x.id === tileId)?.target;
+  const ask = target?.type === 'ask' ? target : null;
+  const prompt = ask?.prompt ?? 'This shortcut no longer exists.';
+  const template = ask?.template ?? '';
+  const dest = ask?.dest ?? 'issues';
   const [v, setV] = useState('');
   const [blocked, setBlocked] = useState(false);
   function go() {
-    const q = v.trim(); if (!q) return;
+    const q = v.trim(); if (!q || !ask) return;
     if (dest === 'link') {
-      // template comes from the URL (/ask?template=…), so only http(s) may be opened.
+      // The design's schema already refused unsafe templates; check the built URL again anyway.
       const url = template.replace('{query}', encodeURIComponent(q));
       if (!isSafeLink(url)) { setBlocked(true); return; } // stays open and says why
       Linking.openURL(url).catch(() => {}); router.back(); return;
@@ -28,9 +36,10 @@ export default function Ask() {
         <T v="bodyStrong" style={{ fontSize: 17 }}>{prompt}</T>
         <TextInput autoFocus value={v} onChangeText={(x) => { setV(x); setBlocked(false); }} onSubmitEditing={go} returnKeyType="go" autoCapitalize="none" autoCorrect={false} placeholder="Type here"
           placeholderTextColor={t.c.dim} style={{ padding: 12, borderRadius: 13, backgroundColor: t.c.el2, color: t.c.fg, fontFamily: t.font.ui.regular, fontSize: 15 }} />
+        {dest === 'link' && ask ? <T v="monoS" c="mut" lines={1}>opens {hostOf(template)}</T> : null}
         {blocked ? <T v="sub" c="bad">{BLOCKED_LINK_MESSAGE}</T> : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label={dest === 'link' ? 'Open' : 'Search'} disabled={!v.trim()} onPress={go} style={{ flex: 1 }} />
+          <Button label={dest === 'link' ? 'Open' : 'Search'} disabled={!v.trim() || !ask} onPress={go} style={{ flex: 1 }} />
           <Button kind="quiet" label="Cancel" onPress={() => router.back()} />
         </View>
       </Pressable>
