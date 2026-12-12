@@ -69,7 +69,7 @@ jobs:
         working-directory: apps/app/android
         run: |
           # Native libraries are stored uncompressed by default (faster install, ~3x bigger download).
-          echo "expo.useLegacyPackaging=true" >> gradle.properties
+          printf "\nexpo.useLegacyPackaging=true\n" >> gradle.properties  # the file may not end with a newline
           # One APK per CPU type instead of one with all three: arm64 is nearly every phone from the last years.
           perl -0pi -e 's/(\nandroid \{)/$1\n    splits { abi { enable true; reset(); include "arm64-v8a", "armeabi-v7a", "x86_64"; universalApk false } }/' app/build.gradle
           grep -q 'universalApk false' app/build.gradle
