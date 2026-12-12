@@ -65,6 +65,14 @@ jobs:
       - name: Generate the native Android project
         working-directory: apps/app
         run: npx expo prebuild --platform android --no-install --clean
+      - name: Smaller downloads (one APK per phone type, native code compressed)
+        working-directory: apps/app/android
+        run: |
+          # Native libraries are stored uncompressed by default (faster install, ~3x bigger download).
+          echo "expo.useLegacyPackaging=true" >> gradle.properties
+          # One APK per CPU type instead of one with all three: arm64 is nearly every phone from the last years.
+          perl -0pi -e 's/(\nandroid \{)/$1\n    splits { abi { enable true; reset(); include "arm64-v8a", "armeabi-v7a", "x86_64"; universalApk false } }/' app/build.gradle
+          grep -q 'universalApk false' app/build.gradle
       - name: Release signing (only when the secrets are set)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -88,21 +96,29 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
       - name: Name it
-        id: name
         env:
           REF: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           safe=$(printf '%s' "$REF" | tr -c 'A-Za-z0-9._-' '-')
-          f="gitling-$safe-$(git rev-parse --short HEAD).apk"
-          mv apps/app/android/app/build/outputs/apk/release/app-release.apk "$f"
-          echo "file=$f" >> "$GITHUB_OUTPUT"
-      # A fixed artifact name: job outputs that contain a secret's value are blanked by GitHub, and the key alias
+          base="gitling-$safe-$(git rev-parse --short HEAD)"
+          out=apps/app/android/app/build/outputs/apk/release
+          mkdir -p apk emulator
+          mv "$out/app-arm64-v8a-release.apk" "apk/$base.apk"             # nearly every phone
+          mv "$out/app-armeabi-v7a-release.apk" "apk/$base-older-phones.apk" # 32-bit phones
+          mv "$out/app-x86_64-release.apk" "emulator/$base-x86_64.apk"       # only for the emulator test
+          ls -l apk emulator
+      # Fixed artifact names: job outputs that contain a secret's value are blanked by GitHub, and the key alias
       # ("gitling") is a secret, so a "gitling-….apk" output would arrive empty in the next job.
       - uses: actions/upload-artifact@v6
         with:
           name: apk
-          path: ${{ steps.name.outputs.file }}
+          path: apk/*.apk
           retention-days: 30
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk-emulator
+          path: emulator/*.apk
+          retention-days: 7
       - name: Remove the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/gitling-release.keystore"
@@ -120,7 +136,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
-          name: apk
+          name: apk-emulator
       - name: Find the APK
         run: echo "FILE=$(ls *.apk | head -1)" >> "$GITHUB_ENV"
       - name: Let the emulator use KVM
@@ -161,5 +177,5 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           shopt -s nullglob; files=(*.apk)
-          [ ${#files[@]} -eq 1 ] || { echo "::error::Expected one APK, found ${#files[@]}"; exit 1; }
-          gh release upload "$TAG" "${files[0]}" --clobber --repo "$GITHUB_REPOSITORY"
+          [ ${#files[@]} -eq 2 ] || { echo "::error::Expected two APKs, found ${#files[@]}"; exit 1; }
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

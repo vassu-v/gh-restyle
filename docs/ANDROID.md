@@ -9,6 +9,14 @@ GitHub Actions builds an installable APK of the app (`.github/workflows/android.
 | A release is published | attached to that release |
 | **Actions → Android APK → Run workflow** | the run's Artifacts |
 
+## Which APK
+
+Each build makes one APK per phone type, with native code compressed, so downloads stay small:
+- `gitling-<version>-<commit>.apk`: almost every Android phone (64-bit ARM). Use this one.
+- `gitling-<version>-<commit>-older-phones.apk`: older 32-bit phones, if the first won't install.
+
+An x86_64 APK is built too, only for the emulator test; it isn't attached to releases.
+
 ## Install a test APK
 
 1. Open the repo's **Actions** tab → **Android APK** → the run for your branch.
