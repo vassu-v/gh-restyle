@@ -15,7 +15,7 @@ Each build makes one APK per phone type, with native code compressed, so downloa
 - `gitling-<version>-<commit>.apk`: almost every Android phone (64-bit ARM). Use this one.
 - `gitling-<version>-<commit>-older-phones.apk`: older 32-bit phones, if the first won't install.
 
-An x86_64 APK is built too, only for the emulator test; it isn't attached to releases.
+- `gitling-<version>-<commit>-x86_64.apk`: emulators and x86 Chromebooks (it's the one the emulator test runs).
 
 ## Install a test APK
 
